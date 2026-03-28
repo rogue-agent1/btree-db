@@ -1,56 +1,56 @@
 #!/usr/bin/env python3
-"""B-tree implementation for database indexing."""
-import sys
-class BTreeNode:
-    def __init__(self,leaf=True):
-        self.keys=[];self.children=[];self.leaf=leaf
-class BTree:
-    def __init__(self,t=3):
-        self.root=BTreeNode();self.t=t
-    def search(self,k,node=None):
-        node=node or self.root;i=0
-        while i<len(node.keys) and k>node.keys[i]: i+=1
-        if i<len(node.keys) and k==node.keys[i]: return True
-        if node.leaf: return False
-        return self.search(k,node.children[i])
-    def insert(self,k):
-        r=self.root
-        if len(r.keys)==2*self.t-1:
-            s=BTreeNode(leaf=False);s.children=[r]
-            self._split(s,0);self.root=s
-        self._insert_nonfull(self.root,k)
-    def _split(self,parent,i):
-        t=self.t;y=parent.children[i];z=BTreeNode(leaf=y.leaf)
-        parent.keys.insert(i,y.keys[t-1])
-        parent.children.insert(i+1,z)
-        z.keys=y.keys[t:];y.keys=y.keys[:t-1]
-        if not y.leaf: z.children=y.children[t:];y.children=y.children[:t]
-    def _insert_nonfull(self,node,k):
-        i=len(node.keys)-1
-        if node.leaf:
-            node.keys.append(None)
-            while i>=0 and k<node.keys[i]: node.keys[i+1]=node.keys[i];i-=1
-            node.keys[i+1]=k
+"""btree_db - B+Tree based key-value database."""
+import sys,json,os
+class BPlusNode:
+    def __init__(s,leaf=True):s.keys=[];s.children=[];s.leaf=leaf;s.next=None
+class BPlusTree:
+    def __init__(s,order=4):s.root=BPlusNode();s.order=order
+    def search(s,key):
+        node=s.root
+        while not node.leaf:
+            i=0
+            while i<len(node.keys) and key>=node.keys[i]:i+=1
+            node=node.children[i]
+        for i,k in enumerate(node.keys):
+            if k==key:return node.children[i]
+        return None
+    def insert(s,key,val):
+        node=s.root;path=[]
+        while not node.leaf:
+            i=0
+            while i<len(node.keys) and key>=node.keys[i]:i+=1
+            path.append((node,i));node=node.children[i] if i<len(node.children) else node.children[-1]
+        i=0
+        while i<len(node.keys) and key>node.keys[i]:i+=1
+        if i<len(node.keys) and node.keys[i]==key:node.children[i]=val;return
+        node.keys.insert(i,key);node.children.insert(i,val)
+        if len(node.keys)>=s.order:s._split_leaf(node,path)
+    def _split_leaf(s,node,path):
+        mid=len(node.keys)//2;new=BPlusNode()
+        new.keys=node.keys[mid:];new.children=node.children[mid:]
+        new.next=node.next;node.next=new
+        node.keys=node.keys[:mid];node.children=node.children[:mid]
+        up_key=new.keys[0]
+        if not path:
+            root=BPlusNode(False);root.keys=[up_key];root.children=[node,new];s.root=root
         else:
-            while i>=0 and k<node.keys[i]: i-=1
-            i+=1
-            if len(node.children[i].keys)==2*self.t-1:
-                self._split(node,i)
-                if k>node.keys[i]: i+=1
-            self._insert_nonfull(node.children[i],k)
-    def inorder(self,node=None):
-        node=node or self.root;result=[]
-        for i in range(len(node.keys)):
-            if not node.leaf: result.extend(self.inorder(node.children[i]))
-            result.append(node.keys[i])
-        if not node.leaf: result.extend(self.inorder(node.children[-1]))
-        return result
-def main():
-    bt=BTree(t=3)
-    keys=[10,20,5,6,12,30,7,17,3,1,25,15,8,22,28]
-    for k in keys: bt.insert(k)
-    print(f"Inserted: {keys}")
-    print(f"Inorder:  {bt.inorder()}")
-    print(f"Root keys: {bt.root.keys}")
-    for k in [12,99,1]: print(f"  search({k}): {bt.search(k)}")
-if __name__=="__main__": main()
+            parent,idx=path[-1];parent.keys.insert(idx,up_key);parent.children.insert(idx+1,new)
+    def range_query(s,lo,hi):
+        node=s.root
+        while not node.leaf:
+            i=0
+            while i<len(node.keys) and lo>=node.keys[i]:i+=1
+            node=node.children[i] if i<len(node.children) else node.children[-1]
+        results=[]
+        while node:
+            for i,k in enumerate(node.keys):
+                if lo<=k<=hi:results.append((k,node.children[i]))
+                elif k>hi:return results
+            node=node.next
+        return results
+if __name__=="__main__":
+    tree=BPlusTree(4)
+    for i in[10,20,5,15,25,30,3,7,12,17,22,27]:tree.insert(i,f"val_{i}")
+    print("Search:");
+    for k in[5,15,25,99]:print(f"  {k}: {tree.search(k)}")
+    print(f"Range [10,25]: {tree.range_query(10,25)}")
