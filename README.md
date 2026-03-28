@@ -1,6 +1,6 @@
 # btree-db
 
-B+Tree based key-value database.""".
+B-tree database index implementation.
 
 Zero dependencies. Python 3.8+.
 
