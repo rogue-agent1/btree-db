@@ -1,19 +1,9 @@
-# B-Tree Database
+# btree-db
 
-B-tree backed key-value store with range queries
+In-memory B-tree data structure. Zero dependencies, single file, Python 3.8+.
 
 ## Usage
 
 ```bash
 python3 btree_db.py --help
 ```
-
-## Features
-
-- Zero dependencies (Python 3.8+ stdlib only)
-- Single file
-- CLI interface
-
-## License
-
-MIT
