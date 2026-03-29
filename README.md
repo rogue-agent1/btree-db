@@ -1,6 +1,6 @@
-# btree-db
+# B-Tree Database
 
-B-tree implementation with insert, search, delete, and range queries
+B-tree backed key-value store with range queries
 
 ## Usage
 
@@ -11,4 +11,9 @@ python3 btree_db.py --help
 ## Features
 
 - Zero dependencies (Python 3.8+ stdlib only)
-- Single file implementation
+- Single file
+- CLI interface
+
+## License
+
+MIT
